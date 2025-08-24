@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  server:
+    build: ./server
+    container_name: tasks-server
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DATABASE_URL=file:./dev.db
+    volumes:
+      - ./server/src:/app/src
+      - ./server/prisma:/app/prisma
+      - ./server/package.json:/app/package.json
+      - ./server/pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./server/tsconfig.json:/app/tsconfig.json
+    networks:
+      - tasks-network
+    restart: unless-stopped
+    command: sh -c "pnpm db:generate && pnpm dev"
+
+  client:
+    build: ./client
+    container_name: tasks-client
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    networks:
+      - tasks-network
+    depends_on:
+      - server
+    restart: unless-stopped
+
+networks:
+  tasks-network:
+    driver: bridge
+
+volumes:
+  server-data:
